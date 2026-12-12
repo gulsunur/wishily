@@ -1,5 +1,5 @@
 // Wishily — uygulamanın internetsiz de açılmasını sağlar
-const CACHE = 'wishily-v31';
+const CACHE = 'wishily-v32';
 const FILES = [
   './', 'index.html', 'style.css', 'fonts.css', 'art.js', 'data.js', 'home.js', 'book.js', 'notify.js', 'maker.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/badge-96.png',
@@ -54,7 +54,7 @@ self.addEventListener('push', e => {
     if (st && st.meds) wait = st.day === todayKey() ? st.meds.filter((_, i) => !st.taken[i]) : st.meds.slice();
     const list = wait.length > 1 ? wait.slice(0, -1).join(', ') + ' ve ' + wait[wait.length - 1] : (wait[0] || '');
     let title, body;
-    if (st && st.meds && !wait.length) { title = 'Harikasın ✨'; body = 'Bugün bütün çiçeklerin açtı. İyi geceler!'; }
+    if (st && st.meds && !wait.length) { title = 'Tüm ilaçlarını içmişsin, harikasın ✨'; body = 'Bugün bütün çiçeklerin açtı 🌸'; }
     else if (!late) { title = 'İlaç saati 🌷'; body = list ? `${list} tomurcukta bekliyor` : 'Çiçeklerin açmayı bekliyor'; }
     else { title = 'Unutmadın, değil mi? 🌙'; body = list ? `${list} hâlâ tomurcukta` : 'Çiçeklerin hâlâ tomurcukta'; }
     return self.registration.showNotification(title, {
