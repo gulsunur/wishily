@@ -26,7 +26,7 @@ NASIL ÇALIŞIYOR
 BİLDİRİMLER
 - Ayarlar > Hatırlatıcı > "Bildirimleri aç". Saatleri herkes kendisi seçer (en fazla 4, varsayılan 22.00 ve 00.00); o gün içilmeyen ilaçları yazar,
   hepsi içildiyse "Harikasın" der. Telefonun sesine uyar (sessizdeyse sessiz).
-- Bunun için "bildirim-sunucusu/worker.js" Cloudflare'e kurulur. Zamanlayıcı (cron): */15 * * * *
+- Bunun için "bildirim-sunucusu/worker.js" Cloudflare'e kurulur. Zamanlayıcı (cron): */5 * * * *
 
 SIRADAKİ
 - İnternete koyup telefona yüklemek (GitHub Pages)

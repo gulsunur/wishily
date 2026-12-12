@@ -266,14 +266,14 @@ const Setup = {
       const chip = e.target.closest('.nt-v');
       if (chip) { const i = +chip.parentNode.dataset.i; Wheel.open(Setup.remind[i], m => { Setup.remind[i] = m; Setup.drawRemind(); }); return; }
       if (e.target.closest('.nt-add')) {
-        // önerilen saat: şu andan sonraki ilk çeyrek saat; kaydırmalı seçici hemen açılır
-        const d = new Date(); let m = (Math.ceil((d.getHours() * 60 + d.getMinutes() + 1) / 15) * 15) % 1440;
-        while (Setup.remind.includes(m)) m = (m + 15) % 1440;
+        // önerilen saat: birkaç dakika sonrası (5'in katı); kaydırmalı seçici hemen açılır
+        const d = new Date(); let m = (Math.ceil((d.getHours() * 60 + d.getMinutes() + 3) / 5) * 5) % 1440;
+        while (Setup.remind.includes(m)) m = (m + 5) % 1440;
         Wheel.open(m, v => { Setup.remind.push(v); Setup.drawRemind(); });
       }
     });
   },
-  // hatırlatma saatleri: en fazla 4, 15 dakikalık aralıklarla
+  // hatırlatma saatleri: en fazla 4, 5 dakikalık aralıklarla
   drawRemind() {
     let h = '';
     Setup.remind.forEach((m, i) => {
@@ -342,7 +342,7 @@ const Setup = {
   }
 };
 
-// Kaydırmalı saat seçici (telefonun alarm ekranındaki gibi). Dakikalar 15'er: bildirim sunucusu 15 dakikada bir bakıyor.
+// Kaydırmalı saat seçici (telefonun alarm ekranındaki gibi). Dakikalar 5'er: bildirim sunucusu 5 dakikada bir bakıyor.
 const Wheel = {
   H: 44, el: null, done: null,
   build() {
@@ -350,7 +350,7 @@ const Wheel = {
     const el = document.createElement('div');
     el.className = 'wh-back'; el.hidden = true;
     el.innerHTML = `<div class="wh-sheet" role="dialog" aria-label="Hatırlatma saati"><p class="hand wh-t">Hatırlatma saati</p>
-      <div class="wh-box"><div class="wh-band"></div>${col('wh-h', Array.from({ length: 24 }, (_, n) => n))}<span class="wh-colon">:</span>${col('wh-m', [0, 15, 30, 45])}</div>
+      <div class="wh-box"><div class="wh-band"></div>${col('wh-h', Array.from({ length: 24 }, (_, n) => n))}<span class="wh-colon">:</span>${col('wh-m', Array.from({ length: 12 }, (_, n) => n * 5))}</div>
       <div class="wh-btns"><button class="zb" type="button" data-a="no">Vazgeç</button><button class="btn big" type="button" data-a="ok">Tamam</button></div></div>`;
     document.body.appendChild(el);
     el.addEventListener('click', e => {
@@ -380,6 +380,6 @@ const Wheel = {
     if (!Wheel.el) Wheel.build();
     Wheel.done = done; Wheel.el.hidden = false;
     Wheel.go(Wheel.el.querySelector('.wh-h'), Math.floor(m / 60));
-    Wheel.go(Wheel.el.querySelector('.wh-m'), m % 60 - m % 15);
+    Wheel.go(Wheel.el.querySelector('.wh-m'), m % 60 - m % 5);
   }
 };

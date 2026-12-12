@@ -1,5 +1,5 @@
 // Wishily — uygulamanın internetsiz de açılmasını sağlar
-const CACHE = 'wishily-v32';
+const CACHE = 'wishily-v33';
 const FILES = [
   './', 'index.html', 'style.css', 'fonts.css', 'art.js', 'data.js', 'home.js', 'book.js', 'notify.js', 'maker.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/badge-96.png',
