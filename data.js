@@ -21,6 +21,11 @@ function medDark(i) {
 }
 function meds() { return S.cfg ? S.cfg.meds.map((m, i) => m && m.name ? i : -1).filter(i => i >= 0) : []; }
 function medName(i) { return S.cfg.meds[i].name; }
+// Günde birden fazla içilen ilaçlar: her içiş ayrı işaretlenir, hepsi içilince o ilaç o gün tamam sayılır.
+// Kayıt anahtarı: "1.0" (1. ilaç, 1. içiş), dozluysa "1.0:150". Günde 1 kez içilenlerde eski biçim ("1", "1:150") aynen kalır.
+const SLOT_NAMES = { 2: ['sabah', 'akşam'], 3: ['sabah', 'öğle', 'akşam'] };
+function medTimes(i) { const m = S.cfg && S.cfg.meds[i]; return m && m.times > 1 ? m.times : 1; }
+function parseKey(x) { const m = /^(\d+)(?:\.(\d+))?(?::(.*))?$/.exec(x); return m ? { i: +m[1], slot: m[2] == null ? null : +m[2], dose: m[3] == null ? null : m[3] } : null; }
 const STAGES = [0, 1, 3, 7, 14, 30, 60];
 
 const pad = n => String(n).padStart(2, '0');
@@ -71,8 +76,16 @@ let S = Store.load();
 
 const Calc = {
   rec(k) { return S.log[k] || {}; },
-  taken(k, i) { const r = Calc.rec(k); return Object.keys(r).some(x => r[x] && (x === String(i) || x.startsWith(i + ':'))); },
-  doses(k, i) { const r = Calc.rec(k); return Object.keys(r).filter(x => r[x] && x.startsWith(i + ':')).map(x => x.slice(x.indexOf(':') + 1)); },
+  marks(k, i) { const r = Calc.rec(k); return Object.keys(r).filter(x => r[x]).map(parseKey).filter(p => p && p.i === i); },
+  // o gün kaç içiş yapıldı (günde 2-3 kez içilenler için)
+  slotsDone(k, i) {
+    const ps = Calc.marks(k, i), n = medTimes(i);
+    if (n === 1) return ps.length ? 1 : 0;
+    if (ps.some(p => p.slot === null)) return n; // ayar değişmeden önceki eski kayıt
+    return new Set(ps.filter(p => p.slot < n).map(p => p.slot)).size;
+  },
+  taken(k, i) { return Calc.slotsDone(k, i) >= medTimes(i); },
+  doses(k, i) { return Calc.marks(k, i).filter(p => p.dose !== null).map(p => p.dose); },
   complete(k) { const ms = meds(); return ms.length > 0 && ms.every(i => Calc.taken(k, i)); },
   streak(m) {
     let k = D.today();
@@ -97,20 +110,25 @@ const Calc = {
     const prog = next ? (g - STAGES[stage]) / (next - STAGES[stage]) : Math.min(1, (g - 60) / 60);
     return { g, stage, prog, wilt: miss > 0 ? 2 : 0, missDays: miss };
   },
-  // Pazartesiden başlayan haftalar. Başlangıçtan önceki günler sayılmaz (ilk hafta da pul kazanabilsin).
+  // Pul haftası = aralıksız 7 tam gün (o günün TÜM ilaçları içilmiş). Bir gün bile eksikse sayaç sıfırlanır,
+  // ertesi gün yeni hafta başlar. Başlangıçtan önceki günler sayılmaz. Pul anahtarı = o 7 günün ilk günü.
   weekDays(mon) { return Array.from({ length: 7 }, (_, i) => D.add(mon, i)); },
-  weekFull(mon) { return Calc.weekDays(mon).every(k => k < S.start || Calc.complete(k)); },
-  earnedWeeks() {
-    const out = [], thisMon = D.monday(D.today());
-    let mon = D.monday(S.start);
-    while (mon < thisMon) { if (Calc.weekFull(mon)) out.push(mon); mon = D.add(mon, 7); }
-    return out;
+  scan() {
+    const t = D.today(), earned = [];
+    let run = 0, k = S.start;
+    const step = () => { if (Calc.complete(k)) { run++; if (run === 7) { earned.push(D.add(k, -6)); run = 0; } } else run = 0; };
+    while (k < t) { step(); k = D.add(k, 1); }
+    let inProgress = run; // bugün henüz bitmediyse eksik sayılmaz
+    if (Calc.complete(t)) { step(); inProgress = run; }
+    return { earned, run: inProgress, todayDone: Calc.complete(t) };
   },
+  earnedWeeks() { return Calc.scan().earned; },
   thisWeek() {
-    const t = D.today(), mon = D.monday(t), days = Calc.weekDays(mon);
-    const done = days.filter(k => k <= t && (k < S.start || Calc.complete(k))).length;
-    const broken = days.some(k => k < t && k >= S.start && !Calc.complete(k));
-    return { mon, done, broken, left: 7 - done };
+    const t = D.today(), r = Calc.scan(), done = r.run;
+    const mon = !r.todayDone ? D.add(t, -done) : done ? D.add(t, 1 - done) : D.add(t, 1); // devam eden 7 günün ilk günü
+    const y = D.add(t, -1);
+    const restart = done === 0 && !r.todayDone && y >= S.start && !Calc.complete(y);
+    return { mon, done, broken: false, restart, left: 7 - done };
   }
 };
 

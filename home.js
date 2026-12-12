@@ -35,7 +35,12 @@ const Home = {
     let h = '', st = '';
     meds().forEach(i => {
       const m = S.cfg.meds[i], c = medColor(i);
-      const keys = m.doses.length ? m.doses.map(d => [i + ':' + d, m.name + ' ' + d]) : [[String(i), m.name]];
+      const n = medTimes(i), keys = [];
+      for (let s = 0; s < n; s++) {
+        const pre = n > 1 ? i + '.' + s : String(i), when = n > 1 ? ' · ' + SLOT_NAMES[n][s] : '';
+        if (m.doses.length) m.doses.forEach(d => keys.push([pre + ':' + d, m.name + ' ' + d + when]));
+        else keys.push([pre, m.name + when]);
+      }
       keys.forEach(([k, label]) => h += `<button class="med" data-k="${esc(k)}" style="--mc:${c}"><span class="dot" style="background:${c}"></span><span class="nm">${esc(label)}</span><span class="ck"></span></button>`);
       st += `<div class="sr"><span class="dot" style="background:${c}"></span><span data-st="${i}">0 gün</span></div>`;
     });
@@ -66,7 +71,7 @@ const Home = {
     let cap;
     if (!open.length) cap = 'Çiçekler tomurcukta, açılmayı bekliyor';
     else if (!wait.length) cap = 'Bütün çiçekler açtı, harikasın!';
-    else cap = `Bugün ${open.length} çiçek açtı · ${wait.map(medName).join(' ve ')} tomurcukta bekliyor`;
+    else cap = `Bugün ${open.length} çiçek açtı · ${wait.map(m => medName(m) + (medTimes(m) > 1 && Calc.slotsDone(t, m) ? ` (${Calc.slotsDone(t, m)}/${medTimes(m)})` : '')).join(' ve ')} tomurcukta bekliyor`;
     $('caption').textContent = cap;
 
     if (prev && !first && MEDS.every(m => taken[m]) && !MEDS.every(m => prev[m])) Home.sparkle();
@@ -228,12 +233,13 @@ function show(id) {
 // Kurulum / ayarlar: ad ve en fazla 5 ilaç (dozlar isteğe bağlı, renk seçilebilir). Sadece telefonda saklanır.
 const THEME_ACCENT = { cicek: '#D8B4B8', doga: '#DDB096', yildiz: '#8796AE' }; // gül kurusu, şeftali, soluk lacivert
 const Setup = {
-  colors: [0, 1, 2, 3, 4], theme: 'cicek',
+  colors: [0, 1, 2, 3, 4], times: [1, 1, 1, 1, 1], remind: [1320, 0], theme: 'cicek',
   init() {
     let h = '';
     for (let i = 0; i < MAX_MEDS; i++) {
       h += `<div class="su-med"><div class="su-f"><input class="su-n" maxlength="24" placeholder="${i + 1}. ilacın adı${i ? ' (isteğe bağlı)' : ''}">
         <input class="su-d" maxlength="40" placeholder="Dozlar (isteğe bağlı) · örn. 150, 175">
+        <div class="su-times" data-i="${i}"><span>Günde</span>${[1, 2, 3].map(n => `<button class="su-t" data-t="${n}" type="button">${n} kez</button>`).join('')}</div>
         <div class="su-cols" data-i="${i}">${MED_COLORS.map((c, k) => `<button class="su-c" data-c="${k}" style="background:${c}" aria-label="Renk ${k + 1}" type="button"></button>`).join('')}<label class="pal su-pal" aria-label="Başka renk"><svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 0 1 0-18c4.97 0 9 3.58 9 8 0 1.06-.47 2.08-1.32 2.83-.85.75-2 1.17-3.18 1.17H14a2 2 0 0 0-1 3.75A1.3 1.3 0 0 1 12 21"/><circle cx="7.5" cy="10.5" r=".8"/><circle cx="12" cy="7.5" r=".8"/><circle cx="16.5" cy="10.5" r=".8"/></svg><input type="color" value="#B5C99A"></label></div></div></div>`;
     }
     $('suMeds').innerHTML = h;
@@ -244,6 +250,8 @@ const Setup = {
       Setup.colors[i] = c; Setup.paint();
     });
     $('suMeds').addEventListener('click', e => {
+      const tb = e.target.closest('.su-t');
+      if (tb) { Setup.times[+tb.parentNode.dataset.i] = +tb.dataset.t; Setup.paint(); return; }
       const b = e.target.closest('.su-c'); if (!b) return;
       const i = +b.parentNode.dataset.i, c = +b.dataset.c, j = Setup.colors.indexOf(c);
       if (j >= 0 && j !== i) Setup.colors[j] = Setup.colors[i]; // aynı renk iki ilaçta olmasın: yer değiştirsinler
@@ -253,11 +261,31 @@ const Setup = {
       `<button class="th-opt" data-th="${k}" type="button"><svg viewBox="0 0 54 54" width="40" height="40" aria-hidden="true">${Art.bookIcon(k)}</svg><span>${n}</span></button>`).join('');
     $('suThemes').addEventListener('click', e => { const b = e.target.closest('.th-opt'); if (b) { Setup.theme = b.dataset.th; Setup.paint(); } });
     $('suSave').addEventListener('click', Setup.save);
+    $('ntTimes').addEventListener('change', e => {
+      const row = e.target.closest('.nt-t'); if (!row) return;
+      Setup.remind[+row.dataset.i] = +row.querySelector('.nt-h').value * 60 + +row.querySelector('.nt-m').value;
+    });
+    $('ntTimes').addEventListener('click', e => {
+      if (e.target.closest('.nt-x')) { Setup.remind.splice(+e.target.closest('.nt-t').dataset.i, 1); Setup.drawRemind(); }
+      else if (e.target.closest('.nt-add')) { Setup.remind.push(9 * 60); Setup.drawRemind(); }
+    });
     $('setup').addEventListener('input', () => $('suErr').textContent = '');
     $('suCancel').addEventListener('click', () => { show('home'); });
   },
+  // hatırlatma saatleri: en fazla 4, 15 dakikalık aralıklarla
+  drawRemind() {
+    const opt = (n, sel) => `<option value="${n}"${n === sel ? ' selected' : ''}>${pad(n)}</option>`;
+    let h = '';
+    Setup.remind.forEach((m, i) => {
+      const hh = Math.floor(m / 60), mm = m % 60;
+      h += `<div class="nt-t" data-i="${i}"><select class="nt-h" aria-label="Saat">${Array.from({ length: 24 }, (_, n) => opt(n, hh)).join('')}</select>:<select class="nt-m" aria-label="Dakika">${[0, 15, 30, 45].map(n => opt(n, mm)).join('')}</select>${Setup.remind.length > 1 ? '<button class="nt-x" type="button" aria-label="Sil">×</button>' : ''}</div>`;
+    });
+    if (Setup.remind.length < 4) h += '<button class="nt-add" type="button">+ saat ekle</button>';
+    $('ntTimes').innerHTML = h;
+  },
   paint() {
     document.querySelectorAll('.th-opt').forEach(b => b.classList.toggle('on', b.dataset.th === Setup.theme));
+    document.querySelectorAll('#suMeds .su-times').forEach(row => row.querySelectorAll('.su-t').forEach(b => b.classList.toggle('on', +b.dataset.t === Setup.times[+row.dataset.i])));
     document.querySelectorAll('#suMeds .su-cols').forEach(row => {
       const i = +row.dataset.i, c = Setup.colors[i], custom = typeof c === 'string';
       row.querySelectorAll('.su-c').forEach(b => b.classList.toggle('on', !custom && +b.dataset.c === c));
@@ -277,6 +305,9 @@ const Setup = {
     const ns = document.querySelectorAll('.su-n'), ds = document.querySelectorAll('.su-d');
     Setup.colors = [0, 1, 2, 3, 4];
     Setup.theme = (c && c.theme) || 'cicek';
+    Setup.times = [0, 1, 2, 3, 4].map(i => (c && c.meds[i] && c.meds[i].times) || 1);
+    Setup.remind = (c && c.remind && c.remind.length ? c.remind : [1320, 0]).slice();
+    Setup.drawRemind();
     ns.forEach((n, i) => { const m = c && c.meds[i]; n.value = m ? m.name : ''; ds[i].value = m ? m.doses.join(', ') : ''; if (m && m.color != null) Setup.colors[i] = m.color; });
     // kayıtlı renklerle çakışan varsayılanları düzelt
     const used = new Set(); Setup.colors.forEach((v, i) => { if (used.has(v)) Setup.colors[i] = [0, 1, 2, 3, 4].find(x => !used.has(x) && !Setup.colors.includes(x)); used.add(Setup.colors[i]); });
@@ -290,18 +321,24 @@ const Setup = {
     const list = [...ns].map((n, i) => {
       const name = n.value.trim(); if (!name) return null;
       const doses = [...new Set(ds[i].value.split(',').map(x => x.trim()).filter(Boolean))].slice(0, 4);
-      return { name, doses, color: Setup.colors[i] };
+      return { name, doses, color: Setup.colors[i], times: Setup.times[i] || 1 };
     });
     if (!list.some(Boolean)) { $('suErr').textContent = 'En az bir ilaç yazmalısın'; return; }
-    S.cfg = { name: $('suName').value.trim(), meds: list, theme: Setup.theme };
+    const sh = m => (m - 240 + 1440) % 1440; // gün 04.00'te başladığı için 00.00, 22.00'den sonra gelir
+    const remind = [...new Set(Setup.remind)].sort((a, b) => sh(a) - sh(b));
+    S.cfg = { name: $('suName').value.trim(), meds: list, theme: Setup.theme, remind };
     // bugünün kaydında artık butonu olmayan tikleri temizle (silinen doz ya da ilaç); geçmiş günler olduğu gibi kalır
     const t = D.today(), r = S.log[t];
     if (r) {
       const valid = new Set();
-      list.forEach((m, i) => { if (!m) return; if (m.doses.length) m.doses.forEach(d => valid.add(i + ':' + d)); else valid.add(String(i)); });
+      list.forEach((m, i) => {
+        if (!m) return;
+        for (let s = 0; s < m.times; s++) { const pre = m.times > 1 ? i + '.' + s : String(i); if (m.doses.length) m.doses.forEach(d => valid.add(pre + ':' + d)); else valid.add(pre); }
+      });
       Object.keys(r).forEach(k => { if (!valid.has(k)) delete r[k]; });
     }
     Store.save();
+    Notify.sync();
     Home.build(); show('home'); Home.render(true);
   }
 };

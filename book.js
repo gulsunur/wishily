@@ -23,7 +23,7 @@ const Book = {
     show('book');
     Book.render();
     const w = Calc.thisWeek();
-    $('weekPill').textContent = w.broken ? 'Bu hafta pul yok · pazartesi yeni sayfa!' : `Bu hafta ${w.done}/7 · pul yolda!`;
+    $('weekPill').textContent = w.restart ? 'Dün eksik kaldı · bugün yeni hafta başlıyor!' : `Bu hafta ${w.done}/7 · pul yolda!`;
   },
   build() {
     const earned = Calc.earnedWeeks();

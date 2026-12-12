@@ -1,5 +1,5 @@
 // Wishily — uygulamanın internetsiz de açılmasını sağlar
-const CACHE = 'wishily-v25';
+const CACHE = 'wishily-v28';
 const FILES = [
   './', 'index.html', 'style.css', 'fonts.css', 'art.js', 'data.js', 'home.js', 'book.js', 'notify.js', 'maker.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/badge-96.png',
@@ -46,7 +46,10 @@ function todayKey() {
 }
 self.addEventListener('push', e => {
   e.waitUntil(readState().then(st => {
-    const late = new Date().getHours() < 12; // gece yarısı hatırlatması
+    // bugün bundan önce bir hatırlatma daha vardıysa "unutmadın değil mi" desin (gün 04.00'te başlar)
+    const sh = m => (m - 240 + 1440) % 1440, d = new Date(), now = sh(d.getHours() * 60 + d.getMinutes());
+    const times = (st && st.remind) || [1320, 0];
+    const late = times.some(m => sh(m) < now - 7);
     let wait = [];
     if (st && st.meds) wait = st.day === todayKey() ? st.meds.filter((_, i) => !st.taken[i]) : st.meds.slice();
     const list = wait.length > 1 ? wait.slice(0, -1).join(', ') + ' ve ' + wait[wait.length - 1] : (wait[0] || '');
