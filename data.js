@@ -95,7 +95,7 @@ const Calc = {
     return n;
   },
   stageOf(g) { let s = 0; STAGES.forEach((t, i) => { if (g >= t) s = i; }); return s; },
-  // Bitkinin büyümesi: tam gün = +1; eksik gün = yapraklar solar; art arda 3 eksik gün = bir aşama küçülür
+  // Bitkinin büyümesi: tam gün = +1; her eksik gün 2 yaprak daha sararır (1 gün: 2, 2 gün: 4...); art arda 3 eksik gün = bir aşama küçülür
   plant() {
     const t = D.today();
     let g = 0, miss = 0, k = S.start;
@@ -108,7 +108,7 @@ const Calc = {
     const stage = Calc.stageOf(g);
     const next = STAGES[stage + 1];
     const prog = next ? (g - STAGES[stage]) / (next - STAGES[stage]) : Math.min(1, (g - 60) / 60);
-    return { g, stage, prog, wilt: miss > 0 ? 2 : 0, missDays: miss };
+    return { g, stage, prog, wilt: miss * 2, missDays: miss };
   },
   // Pul haftası = aralıksız 7 tam gün (o günün TÜM ilaçları içilmiş). Bir gün bile eksikse sayaç sıfırlanır,
   // ertesi gün yeni hafta başlar. Başlangıçtan önceki günler sayılmaz. Pul anahtarı = o 7 günün ilk günü.

@@ -114,7 +114,10 @@ const Home = {
     if (s === 0) { leaves.push({ x: bx, y: by - 14, ang: -145, len: 13, col: COL.leaf }); leaves.push({ x: bx, y: by - 18, ang: -35, len: 13, col: COL.leaf2 }); }
     // solgun yapraklar (dünkü eksik gün)
     const wiltIdx = [];
-    if (P.wilt) { const cand = leaves.map((_, i) => i).filter(i => i % 3 === 1); wiltIdx.push(...cand.slice(-P.wilt)); if (!wiltIdx.length) wiltIdx.push(0); }
+    if (P.wilt) { // önce üstteki yapraklar sararır; en az bir yaprak yeşil kalır
+      const idx = leaves.map((_, i) => i).reverse(), cand = [1, 2, 0].flatMap(r => idx.filter(i => i % 3 === r));
+      wiltIdx.push(...cand.slice(0, Math.min(P.wilt, leaves.length - 1))); if (!wiltIdx.length) wiltIdx.push(0);
+    }
     leaves.forEach((L, i) => {
       const w = wiltIdx.includes(i);
       out += Art.leaf(L.x, L.y, L.ang + (w ? 14 : 0), L.len, w ? (i % 2 ? COL.wilt2 : COL.wilt) : L.col, !w);
