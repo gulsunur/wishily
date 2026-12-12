@@ -23,7 +23,7 @@ function meds() { return S.cfg ? S.cfg.meds.map((m, i) => m && m.name ? i : -1).
 function medName(i) { return S.cfg.meds[i].name; }
 // Günde birden fazla içilen ilaçlar: her içiş ayrı işaretlenir, hepsi içilince o ilaç o gün tamam sayılır.
 // Kayıt anahtarı: "1.0" (1. ilaç, 1. içiş), dozluysa "1.0:150". Günde 1 kez içilenlerde eski biçim ("1", "1:150") aynen kalır.
-const SLOT_NAMES = { 2: ['sabah', 'akşam'], 3: ['sabah', 'öğle', 'akşam'] };
+const SLOT_NAMES = { 2: ['sabah', 'akşam'], 3: ['sabah', 'öğle', 'akşam'], 4: ['sabah', 'öğle', 'akşam', 'gece'] };
 function medTimes(i) { const m = S.cfg && S.cfg.meds[i]; return m && m.times > 1 ? m.times : 1; }
 function parseKey(x) { const m = /^(\d+)(?:\.(\d+))?(?::(.*))?$/.exec(x); return m ? { i: +m[1], slot: m[2] == null ? null : +m[2], dose: m[3] == null ? null : m[3] } : null; }
 const STAGES = [0, 1, 3, 7, 14, 30, 60];

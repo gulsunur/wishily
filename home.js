@@ -239,7 +239,7 @@ const Setup = {
     for (let i = 0; i < MAX_MEDS; i++) {
       h += `<div class="su-med"><div class="su-f"><input class="su-n" maxlength="24" placeholder="${i + 1}. ilacın adı${i ? ' (isteğe bağlı)' : ''}">
         <input class="su-d" maxlength="40" placeholder="Dozlar (isteğe bağlı) · örn. 150, 175">
-        <div class="su-times" data-i="${i}"><span>Günde</span>${[1, 2, 3].map(n => `<button class="su-t" data-t="${n}" type="button">${n} kez</button>`).join('')}</div>
+        <div class="su-times" data-i="${i}"><span>Günde</span>${[1, 2, 3, 4].map(n => `<button class="su-t" data-t="${n}" type="button">${n} kez</button>`).join('')}</div>
         <div class="su-cols" data-i="${i}">${MED_COLORS.map((c, k) => `<button class="su-c" data-c="${k}" style="background:${c}" aria-label="Renk ${k + 1}" type="button"></button>`).join('')}<label class="pal su-pal" aria-label="Başka renk"><svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 0 1 0-18c4.97 0 9 3.58 9 8 0 1.06-.47 2.08-1.32 2.83-.85.75-2 1.17-3.18 1.17H14a2 2 0 0 0-1 3.75A1.3 1.3 0 0 1 12 21"/><circle cx="7.5" cy="10.5" r=".8"/><circle cx="12" cy="7.5" r=".8"/><circle cx="16.5" cy="10.5" r=".8"/></svg><input type="color" value="#B5C99A"></label></div></div></div>`;
     }
     $('suMeds').innerHTML = h;
@@ -261,27 +261,26 @@ const Setup = {
       `<button class="th-opt" data-th="${k}" type="button"><svg viewBox="0 0 54 54" width="40" height="40" aria-hidden="true">${Art.bookIcon(k)}</svg><span>${n}</span></button>`).join('');
     $('suThemes').addEventListener('click', e => { const b = e.target.closest('.th-opt'); if (b) { Setup.theme = b.dataset.th; Setup.paint(); } });
     $('suSave').addEventListener('click', Setup.save);
-    $('ntTimes').addEventListener('change', e => {
-      const row = e.target.closest('.nt-t'); if (!row) return;
-      Setup.remind[+row.dataset.i] = +row.querySelector('.nt-h').value * 60 + +row.querySelector('.nt-m').value;
-    });
     $('ntTimes').addEventListener('click', e => {
-      if (e.target.closest('.nt-x')) { Setup.remind.splice(+e.target.closest('.nt-t').dataset.i, 1); Setup.drawRemind(); }
-      else if (e.target.closest('.nt-add')) { Setup.remind.push(9 * 60); Setup.drawRemind(); }
+      if (e.target.closest('.nt-x')) { Setup.remind.splice(+e.target.closest('.nt-t').dataset.i, 1); Setup.drawRemind(); return; }
+      const chip = e.target.closest('.nt-v');
+      if (chip) { const i = +chip.parentNode.dataset.i; Wheel.open(Setup.remind[i], m => { Setup.remind[i] = m; Setup.drawRemind(); }); return; }
+      if (e.target.closest('.nt-add')) {
+        // önerilen saat: şu andan sonraki ilk çeyrek saat; kaydırmalı seçici hemen açılır
+        const d = new Date(); let m = (Math.ceil((d.getHours() * 60 + d.getMinutes() + 1) / 15) * 15) % 1440;
+        while (Setup.remind.includes(m)) m = (m + 15) % 1440;
+        Wheel.open(m, v => { Setup.remind.push(v); Setup.drawRemind(); });
+      }
     });
-    $('setup').addEventListener('input', () => $('suErr').textContent = '');
-    $('suCancel').addEventListener('click', () => { show('home'); });
   },
   // hatırlatma saatleri: en fazla 4, 15 dakikalık aralıklarla
   drawRemind() {
-    const opt = (n, sel) => `<option value="${n}"${n === sel ? ' selected' : ''}>${pad(n)}</option>`;
     let h = '';
     Setup.remind.forEach((m, i) => {
-      const hh = Math.floor(m / 60), mm = m % 60;
-      h += `<div class="nt-t" data-i="${i}"><select class="nt-h" aria-label="Saat">${Array.from({ length: 24 }, (_, n) => opt(n, hh)).join('')}</select>:<select class="nt-m" aria-label="Dakika">${[0, 15, 30, 45].map(n => opt(n, mm)).join('')}</select>${Setup.remind.length > 1 ? '<button class="nt-x" type="button" aria-label="Sil">×</button>' : ''}</div>`;
+      h += `<div class="nt-t" data-i="${i}"><button class="nt-v" type="button" aria-label="Saati değiştir">${pad(Math.floor(m / 60))}:${pad(m % 60)}</button>${Setup.remind.length > 1 ? '<button class="nt-x" type="button" aria-label="Sil">×</button>' : ''}</div>`;
     });
     if (Setup.remind.length < 4) h += '<button class="nt-add" type="button">+ saat ekle</button>';
-    $('ntTimes').innerHTML = h;
+    $('ntTimes').innerHTML = h + (Setup.remind.length ? '<p class="nt-tip">Değiştirmek için saate dokun.</p>' : '');
   },
   paint() {
     document.querySelectorAll('.th-opt').forEach(b => b.classList.toggle('on', b.dataset.th === Setup.theme));
@@ -340,5 +339,47 @@ const Setup = {
     Store.save();
     Notify.sync();
     Home.build(); show('home'); Home.render(true);
+  }
+};
+
+// Kaydırmalı saat seçici (telefonun alarm ekranındaki gibi). Dakikalar 15'er: bildirim sunucusu 15 dakikada bir bakıyor.
+const Wheel = {
+  H: 44, el: null, done: null,
+  build() {
+    const col = (cls, vals) => `<div class="wh-col ${cls}">${'<div class="wh-i"></div>'.repeat(2)}${vals.map(v => `<div class="wh-i" data-v="${v}">${pad(v)}</div>`).join('')}${'<div class="wh-i"></div>'.repeat(2)}</div>`;
+    const el = document.createElement('div');
+    el.className = 'wh-back'; el.hidden = true;
+    el.innerHTML = `<div class="wh-sheet" role="dialog" aria-label="Hatırlatma saati"><p class="hand wh-t">Hatırlatma saati</p>
+      <div class="wh-box"><div class="wh-band"></div>${col('wh-h', Array.from({ length: 24 }, (_, n) => n))}<span class="wh-colon">:</span>${col('wh-m', [0, 15, 30, 45])}</div>
+      <div class="wh-btns"><button class="zb" type="button" data-a="no">Vazgeç</button><button class="btn big" type="button" data-a="ok">Tamam</button></div></div>`;
+    document.body.appendChild(el);
+    el.addEventListener('click', e => {
+      const a = e.target.closest('[data-a]'), back = e.target === el;
+      if (!a && !back) { const it = e.target.closest('.wh-i[data-v]'); if (it) Wheel.go(it.parentNode, +it.dataset.v, true); return; }
+      const ok = a && a.dataset.a === 'ok';
+      if (ok && Wheel.done) Wheel.done(Wheel.val('.wh-h') * 60 + Wheel.val('.wh-m'));
+      el.hidden = true; Wheel.done = null;
+    });
+    el.querySelectorAll('.wh-col').forEach(c => {
+      let last = -1;
+      c.addEventListener('scroll', () => {
+        const k = Wheel.idx(c);
+        if (k !== last) { last = k; Wheel.mark(c); if (navigator.vibrate) navigator.vibrate(4); } // minik tık hissi
+      }, { passive: true });
+    });
+    Wheel.el = el;
+  },
+  idx(c) { return Math.max(0, Math.min(c.querySelectorAll('.wh-i[data-v]').length - 1, Math.round(c.scrollTop / Wheel.H))); },
+  val(sel) { const c = Wheel.el.querySelector(sel); return +c.querySelectorAll('.wh-i[data-v]')[Wheel.idx(c)].dataset.v; },
+  mark(c) { const k = Wheel.idx(c); c.querySelectorAll('.wh-i[data-v]').forEach((it, j) => it.className = 'wh-i' + (j === k ? ' on' : Math.abs(j - k) === 1 ? ' near' : '')); },
+  go(c, v, smooth) {
+    const items = [...c.querySelectorAll('.wh-i[data-v]')], j = Math.max(0, items.findIndex(it => +it.dataset.v === v));
+    c.scrollTo({ top: j * Wheel.H, behavior: smooth ? 'smooth' : 'instant' }); Wheel.mark(c);
+  },
+  open(m, done) {
+    if (!Wheel.el) Wheel.build();
+    Wheel.done = done; Wheel.el.hidden = false;
+    Wheel.go(Wheel.el.querySelector('.wh-h'), Math.floor(m / 60));
+    Wheel.go(Wheel.el.querySelector('.wh-m'), m % 60 - m % 15);
   }
 };
