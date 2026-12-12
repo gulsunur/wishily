@@ -1,7 +1,7 @@
 // Wishily — bildirimler (22.00 ve 00.00)
 // Saat gelince bildirim sunucusu telefona boş bir "uyandırma" yollar; bildirimin yazısını
 // telefondaki uygulama, o gün içilmeyen ilaçlara bakarak kendisi seçer (sw.js).
-const PUSH_URL = ''; // Cloudflare'de bildirim sunucusu kurulunca buraya adresi yazılacak
+const PUSH_URL = 'https://wishily-bildirim.gulsunurogulmus.workers.dev';
 
 const StateDB = {
   open() {
