@@ -1,0 +1,31 @@
+WISHILY 🌸 — ilaç bahçen
+
+BİLGİSAYARDA DENEMEK
+1. Bu klasördeki "Wishily aç.bat" dosyasına çift tıkla.
+2. Siyah bir pencere açılır, birkaç saniye sonra tarayıcıda iki sekme gelir:
+   - http://localhost:8123/        → gerçek uygulama (boş, sıfırdan başlar)
+   - http://localhost:8123/?demo   → örnek verili hâli (büyümüş bitki, kazanılmış pullar)
+   Diğer örnekler (adres çubuğuna yaz):
+   - http://localhost:8123/?demo=solgun → dün ilaç eksik kalmış hâli (solan, düşen yaprak)
+   - http://localhost:8123/?demo=kucuk  → 3 günlük minik bitki
+   Demo ile gerçek uygulamanın kayıtları birbirine karışmaz.
+3. Bitince siyah pencereyi kapat.
+
+Telefon görünümünde bakmak için Chrome'da F12'ye bas, sonra Ctrl+Shift+M.
+
+NASIL ÇALIŞIYOR
+- İlk açılışta adını ve 1-5 ilacını sorar (dozlar ve renkler seçilebilir). Sonradan sol alttaki ayarlar düğmesinden değiştirilir.
+- Bütün ilaçlar içildiği her gün bitki büyür.
+- Gün sabah 04.00'te değişir.
+- Büyüme aşamaları: 1, 3, 7, 14, 30, 60. gün.
+- Eksik bir günden sonra bir iki yaprak solar, biri düşer. Art arda 3 eksik günde bitki bir aşama küçülür.
+- Pazartesiden pazara her gün eksiksiz içilirse pul defterinde yeni pul hakkı açılır.
+- Kayıtlar sadece telefonda/tarayıcıda durur, hiçbir yere gönderilmez.
+
+BİLDİRİMLER
+- Ayarlar > Hatırlatıcı > "Bildirimleri aç". Her gün 22.00 ve 00.00'da gelir; o gün içilmeyen ilaçları yazar,
+  hepsi içildiyse "Harikasın" der. Telefonun sesine uyar (sessizdeyse sessiz).
+- Bunun için "bildirim-sunucusu/worker.js" Cloudflare'e bir kez kurulur (Claude ile birlikte).
+
+SIRADAKİ
+- İnternete koyup telefona yüklemek (GitHub Pages)
