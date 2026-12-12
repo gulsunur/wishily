@@ -1,7 +1,7 @@
 // Wishily bildirim zamanlayıcısı — Cloudflare Worker
 // Her telefon kendi hatırlatma saatlerini seçer (varsayılan 22.00 ve 00.00); saat gelince o telefona "uyandırma" bildirimi yollar.
 // Bildirimin yazısını telefondaki uygulama kendisi seçer (hangi ilaçların içilmediğini sadece telefon bilir).
-// Gerekli: SUBS adında bir KV bağlantısı ve tek zamanlayıcı (cron): "*/15 * * * *" (her 15 dakikada bir bakar).
+// Gerekli: SUBS adında bir KV bağlantısı ve tek zamanlayıcı (cron): "*/5 * * * *" (her 5 dakikada bir bakar).
 // Saatler ve saat dilimi KV'de aboneliğin yanında (metadata) durur, böylece her bakışta tek bir liste okunur.
 // Bu dosyada kişisel bilgi yok; abonelikler sadece telefonun "bildirim adresi"dir.
 
@@ -47,18 +47,18 @@ export default {
 const DEFAULT_TIMES = [22 * 60, 0], DEFAULT_ZONE = 'Europe/Istanbul';
 function cleanTimes(t) {
   if (!Array.isArray(t)) return DEFAULT_TIMES;
-  const out = [...new Set(t.map(Number).filter(m => Number.isInteger(m) && m >= 0 && m < 1440 && m % 15 === 0))].slice(0, 6);
+  const out = [...new Set(t.map(Number).filter(m => Number.isInteger(m) && m >= 0 && m < 1440 && m % 5 === 0))].slice(0, 6);
   return out.length ? out : DEFAULT_TIMES;
 }
 function cleanZone(z) {
   if (typeof z !== 'string' || z.length > 64) return DEFAULT_ZONE;
   try { new Intl.DateTimeFormat('en', { timeZone: z }); return z; } catch (e) { return DEFAULT_ZONE; }
 }
-// o saat diliminde şu an günün kaçıncı dakikası (en yakın 15 dakikaya yuvarlanır; zamanlayıcı birkaç saniye geç kalabilir)
+// o saat diliminde şu an günün kaçıncı dakikası (en yakın 5 dakikaya yuvarlanır; zamanlayıcı birkaç saniye geç kalabilir)
 function slotNow(ms, zone) {
   const p = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms));
   const h = +p.find(x => x.type === 'hour').value, m = +p.find(x => x.type === 'minute').value;
-  return (Math.round((h * 60 + m) / 15) * 15) % 1440;
+  return (Math.round((h * 60 + m) / 5) * 5) % 1440;
 }
 
 async function sendDue(env, now) {
