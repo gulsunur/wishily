@@ -37,7 +37,7 @@ const Maker = {
   open(weekKey, n, oldImg) {
     const M = Maker;
     M.weekKey = weekKey; M.n = n;
-    $('mkTitle').textContent = `${n}. haftanın pulu`;
+    $('mkTitle').textContent = `${n}. pul`;
     M.dc.clearRect(0, 0, M.W, M.H); M.pc.clearRect(0, 0, M.W, M.H);
     M.img = null; M.undo = []; M.redo = []; M.z = 1; M.tx = 0; M.ty = 0; M.apply(); M.endPlacing();
     $('mkMsg').textContent = '';

@@ -32,6 +32,11 @@ const Book = {
     if (!w.broken) Book.items.push({ key: w.mon, n: earned.length + 1, upcoming: true, left: w.left });
     if (!Book.items.length) Book.items.push({ n: 1, upcoming: true, left: 7, key: w.mon, broken: true });
   },
+  // pulun 7 günü: "8–14 Aralık", ay değişirse "28 Kas – 4 Ara"
+  range(key) {
+    const a = D.date(key), b = D.date(D.add(key, 6)), K = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+    return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${AYLAR[a.getMonth()]}` : `${a.getDate()} ${K[a.getMonth()]} – ${b.getDate()} ${K[b.getMonth()]}`;
+  },
   pages() { return Math.max(1, Math.ceil(Book.items.length / PER_PAGE)); },
   turn(d) {
     const np = Book.page + d;
@@ -89,7 +94,7 @@ const Book = {
   },
   zoom(it) {
     const z = $('zoomStamp');
-    z.innerHTML = `<div class="zoom-box"><div class="stamp">${Book.stampHTML(it.img)}</div><p class="hand zl">${it.n}. hafta</p>
+    z.innerHTML = `<div class="zoom-box"><div class="stamp">${Book.stampHTML(it.img)}</div><p class="hand zl">${it.n}. pul<small class="zd">${Book.range(it.key)}</small></p>
       <div class="zoom-btns"><button class="zb" id="zEdit">Düzenle</button><button class="zb del" id="zDel">Sil</button></div></div>`;
     z.hidden = false;
     $('zEdit').addEventListener('click', () => { z.hidden = true; Maker.open(it.key, it.n, it.img); });
@@ -106,9 +111,9 @@ const Book = {
     const items = Book.items.slice(Book.page * PER_PAGE, Book.page * PER_PAGE + PER_PAGE);
     let grid = '';
     items.forEach(it => {
-      if (it.img) grid += `<div class="slot"><div class="stamp ${Book.justAdded === it.key ? 'pop' : ''}" data-k="${it.key}">${Book.stampHTML(it.img)}</div><span class="lbl">${it.n}. hafta</span></div>`;
-      else if (!it.upcoming) grid += `<div class="slot"><div class="empty ready" data-make="${it.key}" data-n="${it.n}"><b>${it.n}. hafta</b><small>Pulunu yap!</small></div><span class="lbl">&nbsp;</span></div>`;
-      else grid += `<div class="slot"><div class="empty"><b>${it.n}. hafta</b><small>${it.broken ? 'pazartesi başlıyor' : it.left === 0 ? 'pazartesi açılır' : it.left + ' gün kaldı'}</small></div><span class="lbl">&nbsp;</span></div>`;
+      if (it.img) grid += `<div class="slot"><div class="stamp ${Book.justAdded === it.key ? 'pop' : ''}" data-k="${it.key}">${Book.stampHTML(it.img)}</div><span class="lbl">${it.n}. pul<small class="dt">${Book.range(it.key)}</small></span></div>`;
+      else if (!it.upcoming) grid += `<div class="slot"><div class="empty ready" data-make="${it.key}" data-n="${it.n}"><b>${it.n}. pul</b><small>Pulunu yap!</small></div><span class="lbl">&nbsp;<small class="dt">${Book.range(it.key)}</small></span></div>`;
+      else grid += `<div class="slot"><div class="empty"><b>${it.n}. pul</b><small>${it.left + ' gün kaldı'}</small></div><span class="lbl">&nbsp;<small class="dt">${Book.range(it.key)}</small></span></div>`;
     });
     pg.dataset.th = Book.theme();
     pg.innerHTML = `<svg class="bg" viewBox="0 0 320 560" aria-hidden="true">${Book.bg()}</svg><div class="grid">${grid}</div>`;
